@@ -35,10 +35,13 @@ public class Main {
     }
 
     public static void fetchAndNotifyUsers(Location location) {
-
+        String lineToken = System.getenv("LINE_ACCESS_TOKEN");
+        if (lineToken == null || lineToken.isEmpty()) {
+            throw new IllegalStateException("LINE_ACCESS_TOKEN environment variable is not set");
+        }
 
         AirQualityApi api = new AirQualityApi();
-        LineNotifier notifier = new LineNotifier("vDVGmuffx5ZPx/NJp9t6QiJj12hlKFis1Mkbv9x5nrL9psjKV6CxrJ839oxyYME4pT919Em6hKaJyIgTXJSaK2guf5zS/KpHLwHnUNL9DzR6DJCQtT/mGkADqrgfheHik7NI+k2DcOKiwZBqlIts6QdB04t89/1O/w1cDnyilFU="); // Replace with your actual token
+        LineNotifier notifier = new LineNotifier(lineToken);
 
 
         try {
@@ -82,23 +85,18 @@ public class Main {
     }
 
     public static void sendNotificationToUser(String userId, String message) {
+        String lineToken = System.getenv("LINE_ACCESS_TOKEN");
+        if (lineToken == null || lineToken.isEmpty()) {
+            throw new IllegalStateException("LINE_ACCESS_TOKEN environment variable is not set");
+        }
 
-        System.out.println("hello");
         try {
-            System.out.println("hello2");
-
             FirestoreService firestoreService = new FirestoreService();
-            Location userLocation = firestoreService.getUserLatestLocation(userId); // Get user's location
-
-            System.out.println(userLocation);
-            System.out.println("hello3");
+            Location userLocation = firestoreService.getUserLatestLocation(userId);
 
             if(userLocation != null) {
                 AirQualityApi api = new AirQualityApi();
-                LineNotifier notifier = new LineNotifier("vDVGmuffx5ZPx/NJp9t6QiJj12hlKFis1Mkbv9x5nrL9psjKV6CxrJ839oxyYME4pT919Em6hKaJyIgTXJSaK2guf5zS/KpHLwHnUNL9DzR6DJCQtT/mGkADqrgfheHik7NI+k2DcOKiwZBqlIts6QdB04t89/1O/w1cDnyilFU=");
-
-
-                System.out.println("hello4");
+                LineNotifier notifier = new LineNotifier(lineToken);
 
                 // Fetch air quality data using the user's location
                 String response = api.fetchData(userLocation.getLatitude(), userLocation.getLongitude());

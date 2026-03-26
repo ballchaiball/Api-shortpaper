@@ -6,7 +6,9 @@ import com.google.firebase.cloud.FirestoreClient;
 import org.example.model.Location;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 public class FirestoreService {
@@ -33,5 +35,20 @@ public class FirestoreService {
         } else {
             return null;
         }
+    }
+
+    public static void saveUserId(String userId) throws ExecutionException, InterruptedException {
+        Firestore db = FirestoreClient.getFirestore();
+        Map<String, Object> data = new HashMap<>();
+        data.put("active", true);
+        db.collection("friends").document(userId).set(data).get();
+    }
+
+    public static void saveUserLocation(String userId, double latitude, double longitude) throws ExecutionException, InterruptedException {
+        Firestore db = FirestoreClient.getFirestore();
+        Map<String, Object> data = new HashMap<>();
+        data.put("latitude", latitude);
+        data.put("longitude", longitude);
+        db.collection("userLocations").document(userId).set(data).get();
     }
 }

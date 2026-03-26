@@ -10,14 +10,22 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 public class AirQualityApi {
+    private final String apiKey;
+
+    public AirQualityApi() {
+        this.apiKey = System.getenv("GOOGLE_AIR_QUALITY_API_KEY");
+        if (this.apiKey == null || this.apiKey.isEmpty()) {
+            throw new IllegalStateException("GOOGLE_AIR_QUALITY_API_KEY environment variable is not set");
+        }
+    }
+
     public String fetchData(double latitude, double longitude) throws Exception {
         HttpClient client = HttpClient.newHttpClient();
 
         String jsonBody = createJsonPayloadForAQIRequest(latitude, longitude);
 
-
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("https://airquality.googleapis.com/v1/currentConditions:lookup?key=AIzaSyBKNCsb4G5n_NQCeb00iRH-9VjDY5Epiu4"))
+                .uri(URI.create("https://airquality.googleapis.com/v1/currentConditions:lookup?key=" + this.apiKey))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                 .build();
@@ -68,19 +76,4 @@ public class AirQualityApi {
         return -1; // or handle this case appropriately
     }
 
-    double latitude = 13.708333;
-    double longitude = 100.513284;
-
-    public static void main(String[] args) {
-        AirQualityApi api = new AirQualityApi();
-        try {
-            // Example latitude and longitude
-            double latitude = 13.708333;
-            double longitude = 100.513284;
-            String response = api.fetchData(latitude, longitude);
-            System.out.println("API Response: " + response);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
 }

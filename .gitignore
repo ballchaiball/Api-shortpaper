@@ -36,3 +36,9 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Secrets — never commit these ###
+.env
+*-adminsdk-*.json
+*firebase-adminsdk*.json
+line-storage*.json
