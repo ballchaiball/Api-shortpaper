@@ -11,12 +11,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 public class AirQualityController {
 
     @PostMapping("/fetch")
     public ResponseEntity<String> fetchDataAndNotify(@RequestBody Location location) {
-        Main.fetchAndNotifyUsers(location); // Delegate to the Main class method
+        Main.fetchAndNotifyUsers(location);
         return ResponseEntity.ok("Data fetched and users notified successfully.");
     }
 

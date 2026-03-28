@@ -13,25 +13,30 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.*;
 import java.util.List;
 
 import static org.example.utils.UtilityMethods.convertPM25ToAQI;
-@SpringBootApplication // This annotation is crucial for a Spring Boot application
+
+@SpringBootApplication
 @ComponentScan(basePackages = {"org.example"})
 public class Main {
+
+    private static final Logger log = LoggerFactory.getLogger(Main.class);
 
 
     public static void main(String[] args) throws IOException {
         String firebaseCredentials = System.getenv("FIREBASE_CREDENTIALS");
         if (firebaseCredentials == null || firebaseCredentials.isEmpty()) {
-            System.out.println("Firebase credentials are not set or are empty.");
+            log.warn("FIREBASE_CREDENTIALS not set, falling back to GOOGLE_APPLICATION_CREDENTIALS");
         } else {
-            System.out.println("Firebase credentials are configured.");
+            log.info("Firebase credentials are configured.");
         }
         initializeFirebase();
-        SpringApplication.run(Main.class, args); // Start the Spring Boot application
-
+        SpringApplication.run(Main.class, args);
     }
 
     public static void fetchAndNotifyUsers(Location location) {
@@ -49,37 +54,28 @@ public class Main {
 
             // Fetch all user IDs from Firestore
             List<String> userIds = FirestoreService.fetchAllUserIds();
-            System.out.println("Total user IDs fetched: " + userIds.size());
+            log.info("Total user IDs fetched: {}", userIds.size());
 
-
-
-            // Send notification to each user
             for (String userId : userIds) {
                 Location userLocation = FirestoreService.getUserLatestLocation(userId);
-                System.out.println("Fetching for user " + userId + " with location: " + userLocation);
 
                 if (userLocation != null) {
-                    System.out.println("User " + userId + " Location: Latitude = " + userLocation.getLatitude() + ", Longitude = " + userLocation.getLongitude());
+                    log.info("User {} location: lat={}, lon={}", userId, userLocation.getLatitude(), userLocation.getLongitude());
 
-                    // Fetch air quality data using the user's location
                     String response = api.fetchData(userLocation.getLatitude(), userLocation.getLongitude());
-//                    System.out.println("API Response: " + response);
                     double pm25Value = api.extractPM25Value(response);
-                    int aqi = convertPM25ToAQI(pm25Value); // Converts PM2.5 concentration to AQI
+                    int aqi = convertPM25ToAQI(pm25Value);
 
-
-                    // Send a notification to the user with the PM2.5 value
                     String message = "Your current AQI is: " + aqi;
-
-                    System.out.println("Sending to user " + userId + ": " + aqi);
-
-
+                    log.info("Sending AQI {} to user {}", aqi, userId);
                     notifier.sendLineMessageToUser(message, userId);
+                } else {
+                    log.warn("No location found for user {}", userId);
                 }
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Error in fetchAndNotifyUsers", e);
         }
 
     }
@@ -91,30 +87,25 @@ public class Main {
         }
 
         try {
-            FirestoreService firestoreService = new FirestoreService();
-            Location userLocation = firestoreService.getUserLatestLocation(userId);
+            Location userLocation = FirestoreService.getUserLatestLocation(userId);
 
-            if(userLocation != null) {
+            if (userLocation != null) {
                 AirQualityApi api = new AirQualityApi();
                 LineNotifier notifier = new LineNotifier(lineToken);
 
-                // Fetch air quality data using the user's location
                 String response = api.fetchData(userLocation.getLatitude(), userLocation.getLongitude());
-                System.out.println("API Response: " + response);
-
-
                 double pm25Value = api.extractPM25Value(response);
                 int aqi = convertPM25ToAQI(pm25Value);
-                System.out.println("AQI value: " + aqi);
+                log.info("AQI for user {}: {}", userId, aqi);
 
-                // Send a notification to the user with the PM2.5 value
                 String notificationMessage = "Your current AQI is: " + aqi;
                 notifier.sendLineMessageToUser(notificationMessage, userId);
-                System.out.println("Notification sent to user " + userId + ": " + notificationMessage);
-
+                log.info("Notification sent to user {}", userId);
+            } else {
+                log.warn("No location found for user {}", userId);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Error sending notification to user {}", userId, e);
         }
     }
     public static void initializeFirebase() throws IOException {
